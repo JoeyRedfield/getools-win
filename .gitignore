@@ -1,0 +1,24 @@
+# 本地工作记录
+.workbuddy/
+
+# 本机 IP 配置
+config/ip-config.json
+
+# 运行时生成的日志与结果
+*.log
+解密日志.log
+解密结果.json
+
+# 解密工具的输出与临时目录
+unlock_file/
+_unlock_stage_*/
+*.temp
+
+# 解密时生成的可选备份
+*.bak_*
+
+# Windows 与编辑器杂项
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
