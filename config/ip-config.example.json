@@ -4,5 +4,6 @@
   "gateway": "192.0.2.1",
   "dns1": "192.0.2.53",
   "dns2": "",
-  "connectivityTarget": "223.5.5.5"
+  "connectivityTargetInternal": "intranet.example.com",
+  "connectivityTargetExternal": "bing.com"
 }

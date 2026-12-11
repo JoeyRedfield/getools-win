@@ -30,30 +30,77 @@ function Import-IpConfig {
 
     $configPath = Join-Path $Root 'config\ip-config.json'
     $config = @{
-        ipAddress          = '192.0.2.10'
-        subnetMask         = '255.255.255.0'
-        gateway            = '192.0.2.1'
-        dns1               = '192.0.2.53'
-        dns2               = ''
-        connectivityTarget = '223.5.5.5'
-        source             = '内置默认值（未找到配置文件）'
+        ipAddress                 = '192.0.2.10'
+        subnetMask                = '255.255.255.0'
+        gateway                   = '192.0.2.1'
+        dns1                      = '192.0.2.53'
+        dns2                      = ''
+        connectivityTarget        = 'bing.com'
+        connectivityTargetInternal = ''
+        connectivityTargetExternal = 'bing.com'
+        source                    = '内置默认值（未找到配置文件）'
     }
 
     if (Test-Path -LiteralPath $configPath -PathType Leaf) {
         try {
             $raw = Get-Content -LiteralPath $configPath -Raw -Encoding UTF8 | ConvertFrom-Json
-            $config.ipAddress          = [string]$raw.ipAddress
-            $config.subnetMask         = [string]$raw.subnetMask
-            $config.gateway            = [string]$raw.gateway
-            $config.dns1               = [string]$raw.dns1
-            $config.dns2               = [string]$raw.dns2
-            $config.connectivityTarget = [string]$raw.connectivityTarget
-            $config.source             = $configPath
+            $config.ipAddress                 = [string]$raw.ipAddress
+            $config.subnetMask                = [string]$raw.subnetMask
+            $config.gateway                   = [string]$raw.gateway
+            $config.dns1                      = [string]$raw.dns1
+            $config.dns2                      = [string]$raw.dns2
+            $config.connectivityTarget        = [string]$raw.connectivityTarget
+            $config.connectivityTargetInternal = [string]$raw.connectivityTargetInternal
+            $config.connectivityTargetExternal = [string]$raw.connectivityTargetExternal
+            $config.source                    = $configPath
+            if ([string]::IsNullOrWhiteSpace($config.connectivityTargetExternal)) {
+                $config.connectivityTargetExternal = if ($config.connectivityTarget) { $config.connectivityTarget } else { 'bing.com' }
+            }
         } catch {
             $config.source = "配置读取失败，已使用默认值：$($_.Exception.Message)"
         }
     }
     return $config
+}
+
+function Test-IsPrivateIPv4 {
+    param([string]$Address)
+
+    if ($Address -notmatch $script:Ipv4Pattern) { return $false }
+    $octets = @($Address.Split('.') | ForEach-Object { [int]$_ })
+    if ($octets[0] -eq 10) { return $true }
+    if ($octets[0] -eq 172 -and $octets[1] -ge 16 -and $octets[1] -le 31) { return $true }
+    if ($octets[0] -eq 192 -and $octets[1] -eq 168) { return $true }
+    return $false
+}
+
+function Resolve-ConnectivityTarget {
+    param([string]$Address, [hashtable]$Config)
+
+    $external = if ($Config.ContainsKey('connectivityTargetExternal')) { [string]$Config.connectivityTargetExternal } else { '' }
+    if ([string]::IsNullOrWhiteSpace($external)) {
+        $external = if ($Config.ContainsKey('connectivityTarget')) { [string]$Config.connectivityTarget } else { '' }
+    }
+    if ([string]::IsNullOrWhiteSpace($external)) { $external = 'bing.com' }
+
+    if (Test-IsPrivateIPv4 -Address $Address) {
+        $internal = if ($Config.ContainsKey('connectivityTargetInternal')) { [string]$Config.connectivityTargetInternal } else { '' }
+        if (-not [string]::IsNullOrWhiteSpace($internal)) { return $internal }
+    }
+    return $external
+}
+
+function Get-PrimaryIPv4Address {
+    param([int]$InterfaceIndex)
+
+    try {
+        $configuration = Get-NetIPConfiguration -InterfaceIndex $InterfaceIndex -ErrorAction Stop
+        $address = @($configuration.IPv4Address | Where-Object { $_.IPAddress } | Select-Object -First 1)
+        if ($address.Count -gt 0) { return [string]$address[0].IPAddress }
+    } catch {
+        return ''
+    }
+    return ''
 }
 
 function Test-ToolModule {
@@ -65,9 +112,15 @@ function Test-ToolModule {
     $invalidIpRejected = $false
     try { Assert-IPv4 '999.1.1.1' 'IP' } catch { $invalidIpRejected = $true }
     if (-not $invalidIpRejected) { throw 'Invalid IPv4 self-test failed.' }
+    if (-not (Test-IsPrivateIPv4 -Address '10.1.2.3')) { throw 'Private IPv4 detection self-test failed.' }
+    if (-not (Test-IsPrivateIPv4 -Address '192.168.1.1')) { throw 'Private IPv4 detection self-test failed.' }
+    if (Test-IsPrivateIPv4 -Address '8.8.8.8') { throw 'Public IPv4 detection self-test failed.' }
     $cfg = Import-IpConfig -Root $script:Ctx.Root
     if (-not $cfg.ContainsKey('ipAddress') -or [string]::IsNullOrWhiteSpace($cfg.ipAddress)) { throw 'IP config self-test failed.' }
-    if ([string]::IsNullOrWhiteSpace($cfg.connectivityTarget)) { throw 'Connectivity target config self-test failed.' }
+    if ([string]::IsNullOrWhiteSpace($cfg.connectivityTargetExternal)) { throw 'External connectivity target config self-test failed.' }
+    if (-not [string]::IsNullOrWhiteSpace($cfg.connectivityTargetInternal) -and
+        (Resolve-ConnectivityTarget -Address '10.1.2.3' -Config $cfg) -ne $cfg.connectivityTargetInternal) { throw 'Internal connectivity target self-test failed.' }
+    if ((Resolve-ConnectivityTarget -Address '8.8.8.8' -Config $cfg) -ne $cfg.connectivityTargetExternal) { throw 'External connectivity target self-test failed.' }
     Write-Output ("IpTool self-test passed. Config: {0}" -f $cfg.source)
 }
 
@@ -359,7 +412,8 @@ function Get-ToolPanel {
     $script:dnsValueLabel     = New-UiLabel $currentGroup 'DNS 服务器：--' 18 104 672
 
     $connectivityGroup = New-ToolGroup $panel '网络连通性检查' 24 322 712 86
-    $script:connectivityTargetLabel = New-UiLabel $connectivityGroup "目标主机：$($cfg.connectivityTarget)" 18 26 340
+    $initialTarget = Resolve-ConnectivityTarget -Address $cfg.ipAddress -Config $cfg
+    $script:connectivityTargetLabel = New-UiLabel $connectivityGroup "目标主机：$initialTarget" 18 26 340
     $script:connectivityStateLabel  = New-UiLabel $connectivityGroup '状态：未开始（切换网络后自动检测）' 360 26 334
     $script:connectivityDetailLabel = New-UiLabel $connectivityGroup '上次结果：切换网络后自动 ping 目标主机，连通即停止。' 18 54 672
 
@@ -439,9 +493,10 @@ function Get-ToolPanel {
                     Invoke-Netsh -Arguments @('interface', 'ipv4', 'add', 'dnsservers', "name=$alias", "address=$($dnsServers[$index])", "index=$($index + 1)", 'validate=no')
                 }
             }
-            Start-ConnectivityCheck -TargetHost $script:IpConfig.connectivityTarget
+            $target = Resolve-ConnectivityTarget -Address $address -Config $script:IpConfig
+            Start-ConnectivityCheck -TargetHost $target
             Update-CurrentNetwork
-            Set-Status '静态网络设定已应用，正在检测网络连通性…'
+            Set-Status "静态网络设定已应用，正在检测网络连通性（$target）…"
         } catch {
             Set-Status "应用失败：$($_.Exception.Message)" -IsError
             [void][System.Windows.Forms.MessageBox]::Show($script:Ctx.MainForm, $_.Exception.Message, '设置失败', [System.Windows.Forms.MessageBoxButtons]::OK, [System.Windows.Forms.MessageBoxIcon]::Error)
@@ -462,9 +517,12 @@ function Get-ToolPanel {
             $script:Ctx.MainForm.Refresh()
             Invoke-Netsh -Arguments @('interface', 'ipv4', 'set', 'address', "name=$alias", 'source=dhcp')
             Invoke-Netsh -Arguments @('interface', 'ipv4', 'set', 'dnsservers', "name=$alias", 'source=dhcp')
-            Start-ConnectivityCheck -TargetHost $script:IpConfig.connectivityTarget
+            $selectedAdapter = $script:adapterSelector.SelectedItem
+            $currentAddress = Get-PrimaryIPv4Address -InterfaceIndex $selectedAdapter.InterfaceIndex
+            $target = Resolve-ConnectivityTarget -Address $currentAddress -Config $script:IpConfig
+            Start-ConnectivityCheck -TargetHost $target
             Update-CurrentNetwork
-            Set-Status 'DHCP 自动获取已启用，正在检测网络连通性…'
+            Set-Status "DHCP 自动获取已启用，正在检测网络连通性（$target）…"
         } catch {
             Set-Status "应用失败：$($_.Exception.Message)" -IsError
             [void][System.Windows.Forms.MessageBox]::Show($script:Ctx.MainForm, $_.Exception.Message, '设置失败', [System.Windows.Forms.MessageBoxButtons]::OK, [System.Windows.Forms.MessageBoxIcon]::Error)
