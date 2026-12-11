@@ -1,6 +1,6 @@
 # 实用工具箱
 
-一个基于 Windows PowerShell + WinForms 的可视化工具箱，把「IP 网络设置」和「亿赛通」两个小工具集成到同一个窗口里，并支持以模块方式继续扩展。
+一个基于 Windows PowerShell + WinForms 的可视化工具箱，把「IP 网络设置」「亿赛通」和「服务管理」三个小工具集成到同一个窗口里，并支持以模块方式继续扩展。
 
 ## 功能
 
@@ -16,6 +16,11 @@
   - 实时查看运行日志，结果输出到同级 `unlock_file` 目录，原文件保持不变
   - 参考开源项目：https://github.com/zhangchye/YiSaiTongUnLock
 
+- **服务管理**（`modules/ServiceTool.psm1`）
+  - 检测 MySQL、Redis、mosquitto、SeaweedFS 等本地服务的进程与端口状态
+  - 支持单个或全部启动、停止，并查看运行日志
+  - 服务路径与参数来自配置文件，不在代码中保存本机路径或凭据
+
 ## 目录结构
 
 ```
@@ -26,10 +31,13 @@ useful-tool/
 │  └─ UiHelpers.psm1       # 公共控件构造与主题
 ├─ modules/
 │  ├─ IpTool.psm1          # IP 网络设置模块
-│  └─ UnlockTool.psm1      # 亿赛通模块
+│  ├─ UnlockTool.psm1      # 亿赛通模块
+│  └─ ServiceTool.psm1     # 服务管理模块
 ├─ config/
-│  ├─ ip-config.example.json  # 配置示例，可提交
-│  └─ ip-config.json          # 本机配置，不提交（需自行复制创建）
+│  ├─ ip-config.example.json      # 配置示例，可提交
+│  ├─ ip-config.json              # 本机配置，不提交（需自行复制创建）
+│  ├─ services-config.example.json # 服务配置示例，可提交
+│  └─ services-config.json        # 本机服务配置，不提交（需自行复制创建）
 ├─ unlock-api.ps1          # 解密接口，由 UnlockTool 模块以子进程调用
 └─ bin/
    ├─ Unlock.exe           # 单文件解密程序
@@ -67,6 +75,31 @@ Copy-Item .\config\ip-config.example.json .\config\ip-config.json
 | `connectivityTargetExternal` | 外网连通性检测目标；公网地址或没有内网目标时使用，示例为 `bing.com` |
 
 工具会根据当前 IPv4 地址自动选择检测目标：静态配置为内网地址时检测内网目标，切换为 DHCP 后按实际获取到的地址判断。内网目标在本机配置中填写为单位内网可解析的域名，该真实配置已加入 `.gitignore`，不会进入公开仓库；公开示例只使用占位域名。未创建配置文件时，界面使用内置默认值（外网目标为 `bing.com`），左下角状态栏会显示当前配置来源。
+
+## 服务管理配置
+
+服务参数从 `config/services-config.json` 读取。首次使用请复制示例文件后再修改：
+
+```powershell
+Copy-Item .\config\services-config.example.json .\config\services-config.json
+```
+
+`services` 数组中每一项代表一个服务，字段如下：
+
+| 字段 | 说明 |
+| --- | --- |
+| `id` | 服务标识 |
+| `name` | 界面显示名称 |
+| `processName` | 用于检测和停止的进程名，不含 `.exe` |
+| `ports` | 用于判断就绪状态的 TCP 端口数组 |
+| `host` | 端口检测地址，默认 `127.0.0.1` |
+| `executable` | 启动用的可执行文件路径 |
+| `arguments` | 启动参数数组 |
+| `workingDirectory` | 启动工作目录，可留空 |
+| `startTimeoutMs` / `stopTimeoutMs` | 启动和停止的等待时间（毫秒） |
+| `stdoutLog` / `stderrLog` | 可选的重定向日志文件路径 |
+
+路径支持 `%USERPROFILE%` 等环境变量，示例文件使用占位目录，真实路径写入被 `.gitignore` 忽略的 `services-config.json`。状态判定规则：进程不存在显示「未运行」；进程存在且所有端口就绪显示「运行中」；进程存在但端口未全部就绪显示「启动中」。公开配置不包含任何口令或凭据。
 
 ## 模块契约
 
@@ -125,17 +158,19 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\Toolbox.ps1" -BuildOn
 ```
 [IpTool] IpTool self-test passed.
 [UnlockTool] UnlockTool self-test passed.
-Toolbox self-test passed (2 modules).
+[ServiceTool] ServiceTool self-test passed.
+Toolbox self-test passed (3 modules).
 ```
 
 ```
-BuildOnly OK: tabs=2; IpTool:10, UnlockTool:7
+BuildOnly OK: tabs=3; IpTool:10, UnlockTool:7, ServiceTool:7
 ```
 
 ## 来源与致谢
 
 - IP 网络设置模块为自行编写。
 - 亿赛通模块参考开源项目 [YiSaiTongUnLock](https://github.com/zhangchye/YiSaiTongUnLock)。
+- 服务管理模块参考本地的 MySQL、Redis、mosquitto、SeaweedFS 启动与停止脚本，改为配置驱动实现。
 
 ## 注意事项
 

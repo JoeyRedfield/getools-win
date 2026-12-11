@@ -1,8 +1,9 @@
 # 本地工作记录
 .workbuddy/
 
-# 本机 IP 配置
+# 本机配置
 config/ip-config.json
+config/services-config.json
 
 # 运行时生成的日志与结果
 *.log

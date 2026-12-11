@@ -1,0 +1,73 @@
+{
+  "services": [
+    {
+      "id": "mysql",
+      "name": "MySQL",
+      "processName": "mysqld",
+      "ports": [3306],
+      "host": "127.0.0.1",
+      "executable": "%USERPROFILE%\\Apps\\mysql\\bin\\mysqld.exe",
+      "arguments": ["--defaults-file=%USERPROFILE%\\Apps\\mysql\\my.ini"],
+      "workingDirectory": "",
+      "startTimeoutMs": 10000,
+      "stopTimeoutMs": 10000,
+      "stdoutLog": "",
+      "stderrLog": ""
+    },
+    {
+      "id": "redis",
+      "name": "Redis",
+      "processName": "redis-server",
+      "ports": [6379],
+      "host": "127.0.0.1",
+      "executable": "%USERPROFILE%\\Apps\\redis\\redis-server.exe",
+      "arguments": ["--protected-mode", "no"],
+      "workingDirectory": "%USERPROFILE%\\Apps\\redis",
+      "startTimeoutMs": 10000,
+      "stopTimeoutMs": 10000,
+      "stdoutLog": "",
+      "stderrLog": ""
+    },
+    {
+      "id": "mosquitto",
+      "name": "mosquitto",
+      "processName": "mosquitto",
+      "ports": [1883],
+      "host": "127.0.0.1",
+      "executable": "%USERPROFILE%\\Apps\\mosquitto\\mosquitto.exe",
+      "arguments": ["-c", "%USERPROFILE%\\Apps\\mosquitto\\mosquitto.conf"],
+      "workingDirectory": "",
+      "startTimeoutMs": 10000,
+      "stopTimeoutMs": 10000,
+      "stdoutLog": "",
+      "stderrLog": ""
+    },
+    {
+      "id": "seaweedfs",
+      "name": "SeaweedFS",
+      "processName": "weed",
+      "ports": [9333, 8081, 8888, 9000],
+      "host": "127.0.0.1",
+      "executable": "%USERPROFILE%\\Apps\\seaweedfs\\weed.exe",
+      "arguments": [
+        "server",
+        "-dir=%USERPROFILE%\\Apps\\seaweedfs\\data",
+        "-ip=127.0.0.1",
+        "-ip.bind=127.0.0.1",
+        "-master.port=9333",
+        "-volume.port=8081",
+        "-filer",
+        "-filer.port=8888",
+        "-s3",
+        "-s3.port=9000",
+        "-s3.config=%USERPROFILE%\\Apps\\seaweedfs\\s3.json",
+        "-s3.autoCreateBucket=true"
+      ],
+      "workingDirectory": "",
+      "startTimeoutMs": 30000,
+      "stopTimeoutMs": 15000,
+      "stdoutLog": "%USERPROFILE%\\Apps\\seaweedfs\\seaweedfs.out.log",
+      "stderrLog": "%USERPROFILE%\\Apps\\seaweedfs\\seaweedfs.err.log"
+    }
+  ]
+}
