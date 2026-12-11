@@ -1,6 +1,6 @@
 # 实用工具箱
 
-一个基于 Windows PowerShell + WinForms 的可视化工具箱，把「IP 网络设置」和「文件解密」两个小工具集成到同一个窗口里，并支持以模块方式继续扩展。
+一个基于 Windows PowerShell + WinForms 的可视化工具箱，把「IP 网络设置」和「亿赛通」两个小工具集成到同一个窗口里，并支持以模块方式继续扩展。
 
 ## 功能
 
@@ -10,7 +10,7 @@
   - 配置变更后自动 ping 目标主机，连通后停止
   - 来源：自行编写
 
-- **文件解密**（`modules/UnlockTool.psm1`）
+- **亿赛通**（`modules/UnlockTool.psm1`）
   - 选择单个文件或整个文件夹进行解密
   - 可指定伪装进程名，可选额外备份原文件
   - 实时查看运行日志，结果输出到同级 `unlock_file` 目录，原文件保持不变
@@ -26,7 +26,7 @@ useful-tool/
 │  └─ UiHelpers.psm1       # 公共控件构造与主题
 ├─ modules/
 │  ├─ IpTool.psm1          # IP 网络设置模块
-│  └─ UnlockTool.psm1      # 文件解密模块
+│  └─ UnlockTool.psm1      # 亿赛通模块
 ├─ config/
 │  ├─ ip-config.example.json  # 配置示例，可提交
 │  └─ ip-config.json          # 本机配置，不提交（需自行复制创建）
@@ -135,11 +135,11 @@ BuildOnly OK: tabs=2; IpTool:10, UnlockTool:7
 ## 来源与致谢
 
 - IP 网络设置模块为自行编写。
-- 文件解密模块参考开源项目 [YiSaiTongUnLock](https://github.com/zhangchye/YiSaiTongUnLock)。
+- 亿赛通模块参考开源项目 [YiSaiTongUnLock](https://github.com/zhangchye/YiSaiTongUnLock)。
 
 ## 注意事项
 
 - 运行环境为 Windows PowerShell 5.1，依赖 .NET 的 `System.Windows.Forms` 和 `System.Drawing`。
 - 中文 `.ps1` / `.psm1` 文件必须保存为带 BOM 的 UTF-8，否则 PowerShell 5.1 会按 ANSI 解码导致中文字符串解析失败。
 - 解压或复制整个目录时请保持 `modules/`、`lib/`、`bin/` 的相对位置。
-- 文件解密工具只应用于你有权处理的文件；工具本身不修改原文件，结果写入同级 `unlock_file` 目录。
+- 亿赛通工具只应用于你有权处理的文件；工具本身不修改原文件，结果写入同级 `unlock_file` 目录。

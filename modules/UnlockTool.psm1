@@ -1,4 +1,4 @@
-﻿# UnlockTool.psm1 - 文件解密工具模块
+﻿# UnlockTool.psm1 - 亿赛通工具模块
 # 参考开源项目：https://github.com/zhangchye/YiSaiTongUnLock
 # 业务函数保留原命名，状态由模块作用域隔离；解密动作仍由子进程调用 unlock-api.ps1。
 
@@ -14,7 +14,7 @@ $script:BatchExe = $null
 function Get-ToolMeta {
     [pscustomobject]@{
         Id    = 'UnlockTool'
-        Title = '文件解密'
+        Title = '亿赛通'
         Order = 20
         Desc  = '文件/文件夹解密，结果输出到 unlock_file，原文件保持不变'
     }
@@ -96,7 +96,7 @@ function Get-ToolPanel {
     $panel.BackColor = $script:Theme.Bg
     $panel.Size = [System.Drawing.Size]::new(760, 676)
 
-    $titleLabel = New-ToolLabel $panel '文件解密助手' 24 18 710 34 -Font $script:Theme.Title -Color $script:Theme.Text
+    $titleLabel = New-ToolLabel $panel '亿赛通' 24 18 710 34 -Font $script:Theme.Title -Color $script:Theme.Text
     $null = New-ToolLabel $panel '选择文件或文件夹，解密结果输出到 unlock_file，原文件保持不变。' 24 52 710 22
 
     $settingsGroup = New-ToolGroup $panel '解密设置' 24 86 712 190
