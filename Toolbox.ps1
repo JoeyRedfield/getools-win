@@ -25,14 +25,13 @@ if (-not $SelfTest -and -not $NoElevate -and -not $BuildOnly) {
     $principal = [Security.Principal.WindowsPrincipal]::new($identity)
     if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
         $elevateArgs = '-NoProfile -ExecutionPolicy Bypass -File "' + $PSCommandPath + '"'
-        Start-Process -FilePath (Get-Process -Id $PID).Path -Verb RunAs -WindowStyle Normal -ArgumentList $elevateArgs
+        Start-Process -FilePath (Get-Process -Id $PID).Path -Verb RunAs -WindowStyle Hidden -ArgumentList $elevateArgs
         exit
     }
 }
 
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
-Add-Type -Namespace Toolbox -Name NativeConsole -MemberDefinition '[System.Runtime.InteropServices.DllImport("kernel32.dll")] public static extern bool FreeConsole();'
 [System.Windows.Forms.Application]::EnableVisualStyles()
 
 function Import-ToolboxModules {
@@ -171,7 +170,10 @@ try {
         exit 0
     }
 
-    [void][Toolbox.NativeConsole]::FreeConsole()
+    # 不要调用 FreeConsole()：启动脚本与提权重启都用 -WindowStyle Hidden 隐藏了控制台窗口，
+    # 但进程仍需要有效的控制台句柄供 PowerShell 的输出/格式化子系统使用。
+    # 一旦 FreeConsole，GUI 事件处理器写宿主输出时会抛「Win32 内部错误 句柄无效 0x6」，
+    # 并被包装成「使用 0 个参数调用 EndProcessing 时发生异常」弹到用户面前。
     [void][System.Windows.Forms.Application]::Run($script:toolForm)
 } catch {
     $startupError = $_.Exception.ToString()

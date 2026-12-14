@@ -71,10 +71,10 @@ Copy-Item .\config\ip-config.example.json .\config\ip-config.json
 | `gateway` | 默认网关，留空表示不设置网关 |
 | `dns1` | 首选 DNS，留空表示使用 DHCP 分配的 DNS |
 | `dns2` | 备用 DNS，可留空 |
-| `connectivityTargetInternal` | 内网连通性检测目标；当前 IPv4 地址属于 RFC 1918 内网段（10/8、172.16/12、192.168/16）时使用 |
-| `connectivityTargetExternal` | 外网连通性检测目标；公网地址或没有内网目标时使用，示例为 `bing.com` |
+| `connectivityTargetInternal` | 内网连通性检测目标；应用静态配置且填入的 IP 属于 RFC 1918 内网段（10/8、172.16/12、192.168/16）时使用 |
+| `connectivityTargetExternal` | 外网连通性检测目标；切换为 DHCP 时固定使用，静态配置为公网地址或未配置内网目标时也使用，示例为 `bing.com` |
 
-工具会根据当前 IPv4 地址自动选择检测目标：静态配置为内网地址时检测内网目标，切换为 DHCP 后按实际获取到的地址判断。内网目标在本机配置中填写为单位内网可解析的域名，该真实配置已加入 `.gitignore`，不会进入公开仓库；公开示例只使用占位域名。未创建配置文件时，界面使用内置默认值（外网目标为 `bing.com`），左下角状态栏会显示当前配置来源。
+工具按场景选择检测目标：应用静态配置时按填入的 IP 判断，内网段用内网目标、其余用外网目标；切换为 DHCP 后固定检测外网目标（`connectivityTargetExternal`，示例为 `bing.com`）。DHCP 获取到的地址通常属于内网段，若仍按地址判断会误套内网目标。内网目标在本机配置中填写为单位内网可解析的域名，该真实配置已加入 `.gitignore`，不会进入公开仓库；公开示例只使用占位域名。未创建配置文件时，界面使用内置默认值（外网目标为 `bing.com`），左下角状态栏会显示当前配置来源。
 
 ## 服务管理配置
 
